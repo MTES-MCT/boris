@@ -5,7 +5,9 @@ test("contacts group locations while preserving separate simulations and recipie
 }) => {
   await page.goto("/ofs/ofs-a/simulations");
   await expect(page.locator("tbody tr")).toHaveCount(2);
-  await expect(page.locator("caption")).toHaveText("2 contact(s)");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Simulations (2)",
+  );
   await expect(page.getByRole("cell", { name: /Alice Martin/ })).toHaveCount(2);
   await expect(page.getByText(/1 nouveau\(x\) contact/)).toBeVisible();
   const first = page.locator("tbody tr").first();
@@ -49,3 +51,54 @@ test("location details open on touch-sized screens, including missing cities", a
     "Aucun commercialisateur",
   );
 });
+
+for (const width of [1440, 1280, 1024, 768, 390]) {
+  test(`dashboard fits at ${width}px without hiding contact information`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/ofs/ofs-a/simulations");
+    const filters = page.locator("#contact-filters");
+    const alert = page.locator(".fr-alert--info");
+    const alertBox = (await alert.boundingBox())!;
+    const filtersBox = (await filters.boundingBox())!;
+    expect(alertBox.y + alertBox.height).toBeLessThanOrEqual(filtersBox.y);
+    if (width >= 1024) {
+      const button = (await filters
+        .getByRole("button", { name: "Filtrer", exact: true })
+        .boundingBox())!;
+      for (const id of ["#contact-filter", "#location-filter"]) {
+        const input = (await page.locator(id).boundingBox())!;
+        expect(Math.abs(button.y - input.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(button.height - input.height)).toBeLessThanOrEqual(1);
+      }
+    }
+    const table = page.locator("table");
+    const first = page.locator("tbody tr").first();
+    await expect(
+      first.getByRole("link", { name: "alice@example.test" }),
+    ).toBeVisible();
+    await expect(first.getByLabel("Statut", { exact: true })).toBeVisible();
+    await expect(first.locator(".household-size")).toHaveText("2 personnes");
+    await expect(first.locator("summary")).not.toContainText(
+      "Voir les détails",
+    );
+    await first.locator("summary").click();
+    await expect(first.locator(".contact-locations__list")).toBeVisible();
+    const dimensions = await table.evaluate((element) => ({
+      width: element.clientWidth,
+      contentWidth: element.scrollWidth,
+      right: element.getBoundingClientRect().right,
+      viewport: window.innerWidth,
+      pageWidth: document.documentElement.scrollWidth,
+    }));
+    expect(dimensions.contentWidth).toBeLessThanOrEqual(dimensions.width + 1);
+    expect(dimensions.right).toBeLessThanOrEqual(dimensions.viewport);
+    expect(dimensions.pageWidth).toBeLessThanOrEqual(dimensions.viewport);
+    await first.locator("summary").click();
+    await page.screenshot({
+      path: test.info().outputPath(`dashboard-${width}.png`),
+      fullPage: true,
+    });
+  });
+}
