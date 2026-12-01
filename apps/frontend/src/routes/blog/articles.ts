@@ -2,6 +2,13 @@ import type { ArticlePreview } from '$lib/utils/definitions';
 
 export const articles: ArticlePreview[] = [
   {
+    title: 'Prêt à Taux Zéro (PTZ) 2026 : conditions, montants et éligibilité',
+    description:
+      'Tout savoir sur le PTZ en 2026 : éligibilité, plafonds de ressources, montants, remboursement et cumul avec le BRS. Guide complet mis à jour — simulez votre PTZ sur BoRiS.',
+    firstPublishedAt: '2026-12-01T09:00:00+01:00',
+    slug: 'pret-a-taux-zero-ptz-2026-conditions-montants-eligibilite',
+  },
+  {
     title:
       'Achat d’un logement social (hors du cadre de la vente HLM) : Le Bail Réel Solidaire (BRS) pourrait vous permettre de devenir propriétaire !',
     pageTitle:
