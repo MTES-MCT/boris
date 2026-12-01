@@ -213,17 +213,17 @@
   <title>{data.ofs.name} - Simulations - Espace OFS - BoRiS</title>
 </svelte:head>
 
-<div class="fr-grid-row">
+<div class="dashboard-heading">
   <div class="fr-col">
-    <h1 class="fr-h3">Simulations</h1>
+    <h1 class="fr-h3" id="simulations-title">
+      Simulations ({contacts.totalCount})
+    </h1>
     <p class="fr-text--sm">
-      Une ligne par simulation, avec toutes les localisations de votre
-      périmètre. Dépliez les localisations pour consulter leurs codes et leurs
-      destinataires.
+      Retrouvez les contacts de votre périmètre et suivez leur projet BRS.
     </p>
   </div>
 
-  <div class="fr-col-2 text-right">
+  <div>
     <button
       class="fr-btn fr-btn--secondary fr-mb-3w"
       type="button"
@@ -310,6 +310,15 @@
   </form>
 </dialog>
 
+{#if items.some((line) => line.isNew)}
+  <div class="fr-alert fr-alert--info fr-mb-2w">
+    <p>
+      {items.filter((line) => line.isNew).length} nouveau(x) contact(s) sur cette
+      page depuis votre précédente connexion.
+    </p>
+  </div>
+{/if}
+
 <form
   id="contact-filters"
   method="GET"
@@ -339,10 +348,10 @@
     />
   </div>
   <div class="contact-filter-actions">
-    <button class="fr-btn fr-btn--sm" type="submit">Filtrer</button>
+    <button class="fr-btn" type="submit">Filtrer</button>
     {#if data.filters.location || data.filters.contact}
       <a
-        class="fr-btn fr-btn--sm fr-btn--tertiary"
+        class="fr-btn fr-btn--tertiary"
         href={`/ofs/${data.ofs.id}/simulations`}
       >
         Effacer les filtres
@@ -351,34 +360,134 @@
   </div>
 </form>
 
-{#if items.some((line) => line.isNew)}
-  <div class="fr-alert fr-alert--info fr-mb-2w">
-    <p>
-      {items.filter((line) => line.isNew).length} nouveau(x) contact(s) sur cette
-      page depuis votre précédente connexion.
-    </p>
-  </div>
-{/if}
-
-<div class="fr-table fr-table--bordered">
-  <table>
-    <caption>{contacts.totalCount} contact(s)</caption>
+<div class="simulations-table">
+  <table aria-labelledby="simulations-title">
+    <colgroup>
+      <col class="column-contact" />
+      <col class="column-locations" />
+      <col class="column-household" />
+      <col class="column-finances" />
+      <col class="column-follow-up" />
+    </colgroup>
     <thead>
       <tr>
-        <th scope="col">Infos</th>
-        <th scope="col">Date</th>
         <th scope="col">Contact</th>
-        <th scope="col">Localisations</th>
-        <th scope="col">Foyer</th>
-        <th scope="col">Projet</th>
-        <th scope="col">Ressources</th>
-        <th scope="col">Transmis à</th>
+        <th scope="col">Localisations et transmissions</th>
+        <th scope="col">Foyer et projet</th>
+        <th scope="col">Financement</th>
+        <th scope="col">Suivi</th>
       </tr>
     </thead>
     <tbody>
       {#each items as line (line.simulationId)}
         <tr>
-          <td>
+          <td data-label="Contact">
+            <div class="contact-identity">
+              <strong>{line.fullName || "Contact sans nom"}</strong>
+              {#if line.email}
+                <a href={`mailto:${line.email}`}>{line.email}</a>
+              {:else}
+                <span>—</span>
+              {/if}
+              {#if line.phone}
+                <a href={`tel:${line.phone}`}>{line.phone}</a>
+              {/if}
+              <time class="contact-date" datetime={line.submittedAt}>
+                {formatDate(line.submittedAt)}
+              </time>
+              {#if line.isNew}
+                <span class="fr-badge fr-badge--green-menthe fr-badge--sm"
+                  >Nouveau</span
+                >
+              {/if}
+            </div>
+          </td>
+          <td data-label="Localisations et transmissions">
+            <details class="contact-locations">
+              <summary>
+                <span class="contact-locations__cities">
+                  {line.locations
+                    .slice(0, 2)
+                    .map(locationLabel)
+                    .join(", ")}{#if line.locations.length > 2}
+                    <span class="fr-text--sm">
+                      {" "}et {line.locations.length - 2} autre(s)</span
+                    >
+                  {/if}
+                </span>
+              </summary>
+              <ul class="contact-locations__list">
+                {#each line.locations as location (location.locationId)}
+                  <li>
+                    <strong>{locationLabel(location)}</strong><br />
+                    Code INSEE : {location.inseeCode || "-"}<br />
+                    Département : {location.departementCode || "-"}<br />
+                    Transmis à : {location.transmittedDistributors
+                      .map((distributor) => distributor.name)
+                      .join(", ") || "Aucun commercialisateur"}
+                  </li>
+                {/each}
+              </ul>
+            </details>
+            <div class="transmission-summary">
+              <span class="detail-note">Transmis à</span>
+              {#if line.transmittedDistributors.length}
+                <ul class="transmission-recipients">
+                  {#each line.transmittedDistributors as distributor}
+                    <li>{distributor.name}</li>
+                  {/each}
+                </ul>
+              {:else}
+                <div class="detail-note">Aucun commercialisateur</div>
+              {/if}
+            </div>
+          </td>
+          <td data-label="Foyer et projet">
+            <div class="household-size">
+              {line.householdSize ?? "—"}
+              {line.householdSize === 1 ? "personne" : "personnes"}
+            </div>
+            <div class="detail-note">
+              Handicap : {line.hasDisability == null
+                ? "—"
+                : line.hasDisability
+                  ? "Oui"
+                  : "Non"}
+            </div>
+            <div class="project-details">
+              <div>{line.propertySituation || "—"}</div>
+              <div>{line.housingType || "—"}</div>
+            </div>
+          </td>
+          <td data-label="Financement">
+            <dl class="financial-details">
+              <div>
+                <dt>Revenus imposables</dt>
+                <dd>
+                  {line.taxableIncome != null
+                    ? formatCurrency(line.taxableIncome)
+                    : "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>Ressources</dt>
+                <dd>
+                  {line.resources != null
+                    ? formatCurrency(line.resources)
+                    : "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>Apport</dt>
+                <dd>
+                  {line.contribution != null
+                    ? formatCurrency(line.contribution)
+                    : "—"}
+                </dd>
+              </div>
+            </dl>
+          </td>
+          <td data-label="Suivi">
             <div class="simulation-metadata-stack">
               <div class="fr-select-group simulation-metadata-field">
                 <label
@@ -437,89 +546,10 @@
               {/if}
             </div>
           </td>
-          <td>
-            <div>{formatDate(line.submittedAt)}</div>
-            {#if line.isNew}
-              <span class="fr-badge fr-badge--green-menthe fr-badge--sm"
-                >Nouveau</span
-              >
-            {/if}
-          </td>
-          <td>
-            <strong>{line.fullName || "Contact sans nom"}</strong><br />
-            {line.email || "-"}<br />
-            {line.phone || "-"}
-          </td>
-          <td>
-            <details class="contact-locations">
-              <summary>
-                <span class="contact-locations__cities">
-                  {line.locations
-                    .slice(0, 2)
-                    .map(locationLabel)
-                    .join(", ")}{#if line.locations.length > 2}
-                    <span class="fr-text--sm">
-                      {" "}et {line.locations.length - 2} autre(s)</span
-                    >
-                  {/if}
-                </span>
-                <span class="contact-locations__hint">
-                  {line.locations.length} localisation(s) · Voir les détails
-                </span>
-              </summary>
-              <ul class="contact-locations__list">
-                {#each line.locations as location (location.locationId)}
-                  <li>
-                    <strong>{locationLabel(location)}</strong><br />
-                    Code INSEE : {location.inseeCode || "-"}<br />
-                    Département : {location.departementCode || "-"}<br />
-                    Transmis à : {location.transmittedDistributors
-                      .map((distributor) => distributor.name)
-                      .join(", ") || "Aucun commercialisateur"}
-                  </li>
-                {/each}
-              </ul>
-            </details>
-          </td>
-          <td>
-            {line.householdSize ?? "-"} personne(s)<br />
-            Handicap: {line.hasDisability === null
-              ? "-"
-              : line.hasDisability
-                ? "Oui"
-                : "Non"}
-          </td>
-          <td>
-            {line.propertySituation || "-"}<br />
-            {line.housingType || "-"}<br />
-            Apport: {line.contribution
-              ? formatCurrency(line.contribution)
-              : "-"}
-          </td>
-          <td>
-            Revenus imposables: {line.taxableIncome
-              ? formatCurrency(line.taxableIncome)
-              : "-"}<br />
-            Ressources: {line.resources ? formatCurrency(line.resources) : "-"}
-          </td>
-          <td>
-            {#if line.transmittedDistributors.length}
-              <p class="fr-hint-text">
-                Selon la localisation (voir les détails)
-              </p>
-              <ul class="fr-tags-group">
-                {#each line.transmittedDistributors as distributor}
-                  <li><p class="fr-tag">{distributor.name}</p></li>
-                {/each}
-              </ul>
-            {:else}
-              -
-            {/if}
-          </td>
         </tr>
       {:else}
         <tr>
-          <td colspan="8">
+          <td colspan="5">
             {#if data.filters.location || data.filters.contact}
               Aucun contact ne correspond aux filtres sélectionnés.
             {:else}
@@ -576,13 +606,120 @@
 {/if}
 
 <style>
-  tbody td {
-    vertical-align: top;
+  .dashboard-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
   }
 
-  .contact-locations {
-    min-width: 14rem;
-    max-width: 24rem;
+  .dashboard-heading > .fr-col {
+    min-width: 0;
+  }
+  .simulations-table {
+    margin: 1rem 0 2.5rem;
+  }
+  .simulations-table thead {
+    background: var(--background-alt-grey);
+    border-bottom: 1px solid var(--border-plain-grey);
+  }
+  .simulations-table tbody tr:nth-child(even) {
+    background: var(--background-alt-grey);
+  }
+  .simulations-table table {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    border: 1px solid var(--border-default-grey);
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+    overflow: visible;
+  }
+
+  .column-contact {
+    width: 23%;
+  }
+  .column-locations {
+    width: 24%;
+  }
+  .column-household {
+    width: 17%;
+  }
+  .column-finances {
+    width: 18%;
+  }
+  .column-follow-up {
+    width: 18%;
+  }
+
+  .simulations-table th,
+  .simulations-table td {
+    padding: 1rem 0.75rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+    text-align: left;
+  }
+
+  .contact-identity {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .contact-identity a {
+    background-image: none;
+  }
+
+  .contact-date,
+  .detail-note,
+  .financial-details dt {
+    color: var(--text-mention-grey);
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+  }
+
+  .contact-date {
+    margin-top: 0.5rem;
+  }
+
+  .household-size {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .project-details,
+  .transmission-summary {
+    margin-top: 0.75rem;
+  }
+
+  .transmission-recipients {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .transmission-recipients li {
+    padding: 0;
+  }
+
+  .financial-details {
+    margin: 0;
+  }
+  .financial-details > div + div {
+    margin-top: 0.5rem;
+  }
+  .financial-details dt,
+  .financial-details dd {
+    padding: 0;
+  }
+
+  .financial-details dd {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
   .contact-locations summary {
@@ -597,13 +734,6 @@
 
   .contact-locations__cities {
     font-weight: 700;
-  }
-
-  .contact-locations__hint {
-    display: block;
-    margin-top: 0.25rem;
-    font-size: 0.75rem;
-    text-decoration: underline;
   }
 
   .contact-locations__list {
@@ -623,7 +753,7 @@
     flex-wrap: wrap;
   }
 
-  .contact-filter-field {
+  .contact-filters .contact-filter-field {
     flex: 1 1 16rem;
     margin-bottom: 0;
   }
@@ -657,14 +787,96 @@
   }
 
   .simulation-metadata-field {
+    width: 100%;
+    max-width: 12rem;
     margin-bottom: 0;
-    min-width: 12rem;
+    min-width: 0;
   }
 
   .simulation-metadata-stack {
     display: grid;
     gap: 0.75rem;
-    min-width: 14rem;
+    min-width: 0;
+  }
+
+  .simulation-metadata-field .fr-select {
+    min-width: 0;
+    padding-left: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .simulation-metadata-field .fr-label {
+    font-size: 0.75rem;
+  }
+
+  @media (max-width: 61.99rem) {
+    .simulations-table table {
+      border: 0;
+    }
+    .simulations-table table,
+    .simulations-table tbody {
+      display: block;
+    }
+
+    .simulations-table table thead::after,
+    .simulations-table table tbody::after {
+      display: none;
+    }
+
+    .simulations-table colgroup {
+      display: none;
+    }
+
+    .simulations-table table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .simulations-table tbody tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-bottom: 1rem;
+      border: 1px solid var(--border-default-grey);
+      background-image: none;
+    }
+
+    .simulations-table td {
+      display: block;
+      min-width: 0;
+    }
+    .simulations-table td:first-child,
+    .simulations-table td:last-child,
+    .simulations-table td[colspan] {
+      grid-column: 1 / -1;
+    }
+
+    .simulations-table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 0.5rem;
+      color: var(--text-mention-grey);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .simulation-metadata-stack {
+      max-width: 24.75rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .simulation-metadata-stack > p {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 35.99rem) {
+    .simulations-table tbody tr {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   @media (max-width: 48rem) {
