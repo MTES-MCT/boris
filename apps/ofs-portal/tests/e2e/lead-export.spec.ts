@@ -4,8 +4,12 @@ for (const format of ["csv", "xlsx"]) {
   test(`exports ${format} from the same export dialog with active filters`, async ({
     page,
   }) => {
-    await page.goto("/ofs/ofs-a/simulations?location=35&contact=Alice");
+    await page.goto("/ofs/ofs-a/simulations");
     await page.waitForFunction(() => "dsfr" in window);
+    await page.locator("#location-filter").fill("Rennes");
+    await page.locator("#contact-filter").fill("Alice");
+    await page.getByRole("button", { name: "Filtrer", exact: true }).click();
+    await expect(page.getByText("Effacer les filtres")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Exporter", exact: true }),
     ).toHaveCount(1);
@@ -45,7 +49,7 @@ for (const format of ["csv", "xlsx"]) {
     expect(download.suggestedFilename()).toBe(`simulations.${format}`);
     expect(Object.fromEntries(exportUrl!.searchParams)).toEqual({
       format,
-      location: "35",
+      location: "Rennes",
       contact: "Alice",
       startDate: "2026-01-01",
       endDate: "2026-11-25",

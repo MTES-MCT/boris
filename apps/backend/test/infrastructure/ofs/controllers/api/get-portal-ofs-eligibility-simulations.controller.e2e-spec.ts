@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { Workbook } from 'exceljs';
 import { DataSource, Repository } from 'typeorm';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
@@ -310,20 +311,49 @@ describe('PortalOfssController eligibility simulations', () => {
       expect(filtered.body.totalCount).toBe(0);
     }
 
+    const exportFilters = {
+      location: 'annexe',
+      contact: 'MART',
+      startDate: '2000-01-01',
+      endDate: '2099-12-31',
+    };
     const exported = await request(app.getHttpServer())
       .get(`${contactPath}/export`)
-      .query({
-        location: 'CIB',
-        contact: 'MART',
-        startDate: '2000-01-01',
-        endDate: '2099-12-31',
-      })
+      .query(exportFilters)
       .set('Cookie', cookies);
     expect(exported.status).toBe(200);
     expect(exported.text.trim().split('\n')).toHaveLength(3);
+    // Only the annex matches, but the dashboard shows both scoped locations.
+    expect(exported.text).toContain('Ville cible,');
     expect(exported.text).toContain('Ville cible annexe');
     expect(exported.text).not.toContain('romain@example.test');
     expect(exported.text).not.toContain('bob@example.test');
+
+    const excel = await request(app.getHttpServer())
+      .get(`${contactPath}/export`)
+      .query({ ...exportFilters, format: 'xlsx' })
+      .set('Cookie', cookies)
+      .buffer(true)
+      .parse((response, done) => {
+        const chunks: Buffer[] = [];
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    const workbook = new Workbook();
+    await workbook.xlsx.load(excel.body);
+    expect(workbook.worksheets[0].getColumn(5).values.slice(1)).toEqual([
+      'ville',
+      'Ville cible',
+      'Ville cible annexe',
+    ]);
+
+    const noMatches = await request(app.getHttpServer())
+      .get(`${contactPath}/export`)
+      .query({ ...exportFilters, location: 'absent' })
+      .set('Cookie', cookies)
+      .expect(200);
+    expect(noMatches.text.trim()).toBe(exported.text.split('\n')[0]);
 
     await expect(
       request(app.getHttpServer())
