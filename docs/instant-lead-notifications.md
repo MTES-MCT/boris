@@ -70,7 +70,7 @@ events, deliveries and instant preferences, while retaining daily and weekly pre
 
 ## Historical imports
 
-Historical Landbot simulations (`isFromLandbot=true`) produce processed baseline events,
+Historical imports (`isHistoricalImport=true`) produce processed baseline events,
 without entering the pending queue. The historical seed explicitly passes
 `suppressLeadNotifications: true` to its saves. Other application backfills should do likewise:
 

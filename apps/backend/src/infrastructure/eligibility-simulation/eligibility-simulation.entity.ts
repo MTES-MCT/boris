@@ -162,10 +162,10 @@ export class EligibilitySimulationEntity
   public locations: LocationEntity[];
 
   @Column({ type: 'boolean', default: false })
-  public isFromLandbot: boolean;
+  public isHistoricalImport: boolean;
 
   @Column({ type: 'timestamptz', nullable: true })
-  public landbotDate: Date;
+  public originalSubmissionDate: Date;
 
   @CreateDateColumn()
   public createdAt: Date;

@@ -27,7 +27,7 @@ WHERE TRUE
 [[AND {{eligibility_zone}}]]
 ```
 
-Pour `submitted_at`, `createdAt` suffit pour la plupart des cartes. Pour utiliser `COALESCE(es."landbotDate", es."createdAt")`, préférer des variables de date simples `start_date` et `end_date`, car les field filters Metabase se branchent sur un vrai champ de base de données, pas sur une expression.
+Pour `submitted_at`, `createdAt` suffit pour la plupart des cartes. Pour utiliser `COALESCE(es."originalSubmissionDate", es."createdAt")`, préférer des variables de date simples `start_date` et `end_date`, car les field filters Metabase se branchent sur un vrai champ de base de données, pas sur une expression.
 
 ## Cartes principales
 
@@ -90,7 +90,7 @@ Visualisation : courbe. Axe X `month`, axe Y `simulations`.
 
 ```sql
 SELECT
-  DATE_TRUNC('month', COALESCE(es."landbotDate", es."createdAt"))::date AS month,
+  DATE_TRUNC('month', COALESCE(es."originalSubmissionDate", es."createdAt"))::date AS month,
   COUNT(DISTINCT es.id) AS simulations
 FROM eligibility_simulation es
 LEFT JOIN location l ON l."eligibilitySimulationId" = es.id

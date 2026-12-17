@@ -152,20 +152,20 @@ export class EligibilitySimulationRepository
     return this.repository
       .createQueryBuilder('eligibility_simulation')
       .select(
-        `EXTRACT(YEAR FROM COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt"))`,
+        `EXTRACT(YEAR FROM COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt"))`,
         'year',
       )
       .addSelect(
-        `EXTRACT(MONTH FROM COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt"))`,
+        `EXTRACT(MONTH FROM COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt"))`,
         'month',
       )
       .addSelect('COUNT(*)', 'count')
       .where(`eligibility_simulation."highestEligibilityZone" != 'NONE'`)
       .groupBy(
-        `EXTRACT(YEAR FROM COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt"))`,
+        `EXTRACT(YEAR FROM COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt"))`,
       )
       .addGroupBy(
-        `EXTRACT(MONTH FROM COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt"))`,
+        `EXTRACT(MONTH FROM COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt"))`,
       )
       .orderBy('year')
       .addOrderBy('month')
@@ -343,7 +343,7 @@ export class EligibilitySimulationRepository
       )
       .addSelect(
         `TO_CHAR(
-          MAX(COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")),
+          MAX(COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")),
           'YYYY-MM-DD'
         )`,
         'updatedAt',
@@ -608,7 +608,7 @@ export class EligibilitySimulationRepository
       .getRawOne<{ count: string }>();
     query
       .orderBy(
-        'COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")',
+        'COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")',
         'DESC',
       )
       .addOrderBy('eligibility_simulation.id', 'DESC')
@@ -634,7 +634,7 @@ export class EligibilitySimulationRepository
     }
 
     const submittedAt =
-      'COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")';
+      'COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")';
     // Page simulations, then retrieve every authorized location for those contacts.
     // A location search selects contacts without hiding their other scoped locations.
     pageQuery
@@ -677,7 +677,7 @@ export class EligibilitySimulationRepository
     }
 
     query.orderBy(
-      'COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")',
+      'COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")',
       'DESC',
     );
     query.addOrderBy('location.id', 'DESC');
@@ -721,7 +721,7 @@ export class EligibilitySimulationRepository
     const query = this.createDistributorPortalContactsQuery(filters);
 
     query.orderBy(
-      'COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")',
+      'COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")',
       'DESC',
     );
     query.addOrderBy('location.id', 'DESC');
@@ -744,7 +744,7 @@ export class EligibilitySimulationRepository
     const query = this.createDistributorPortalContactsQuery(filters);
 
     query.orderBy(
-      'COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")',
+      'COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")',
       'DESC',
     );
     query.addOrderBy('location.id', 'DESC');
@@ -790,7 +790,7 @@ export class EligibilitySimulationRepository
         .select('eligibility_simulation.id', 'simulationId')
         .addSelect('location.id', 'locationId')
         .addSelect(
-          'COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")',
+          'COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")',
           'submittedAt',
         )
         .addSelect(
@@ -853,14 +853,14 @@ export class EligibilitySimulationRepository
 
     if (filters.startDate) {
       query.andWhere(
-        'DATE(COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")) >= :startDate',
+        'DATE(COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")) >= :startDate',
         { startDate: filters.startDate },
       );
     }
 
     if (filters.endDate) {
       query.andWhere(
-        'DATE(COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")) <= :endDate',
+        'DATE(COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")) <= :endDate',
         { endDate: filters.endDate },
       );
     }
@@ -925,14 +925,14 @@ export class EligibilitySimulationRepository
 
     if (filters.startDate) {
       query.andWhere(
-        'DATE(COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")) >= :startDate',
+        'DATE(COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")) >= :startDate',
         { startDate: filters.startDate },
       );
     }
 
     if (filters.endDate) {
       query.andWhere(
-        'DATE(COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")) <= :endDate',
+        'DATE(COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")) <= :endDate',
         { endDate: filters.endDate },
       );
     }
@@ -942,7 +942,7 @@ export class EligibilitySimulationRepository
         .select('eligibility_simulation.id', 'simulationId')
         .addSelect('location.id', 'locationId')
         .addSelect(
-          'COALESCE(eligibility_simulation."landbotDate", eligibility_simulation."createdAt")',
+          'COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")',
           'submittedAt',
         )
         .addSelect(
