@@ -621,6 +621,8 @@ export interface operations {
         longitude?: number;
         /** @description Le rayon en kilomètres, par défaut 50km */
         radius?: number;
+        /** @enum {string} */
+        housingType?: 'new' | 'old';
       };
       header?: never;
       path?: never;

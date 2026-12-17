@@ -1,3 +1,4 @@
+import { BrsHousingType } from 'src/domain/brs-diffusion-website/brs-diffusion-website.interface';
 import {
   BrsDiffusionWebsiteEntity,
   BrsDiffusionWebsiteEntityWithDistance,
@@ -11,6 +12,7 @@ export interface BrsDiffusionWebsiteRepositoryInterface {
   findAll(
     paginationProps: PaginationProps,
     search?: string,
+    housingType?: BrsHousingType,
   ): Promise<[BrsDiffusionWebsiteEntity[], number]>;
   findById(id: string): Promise<BrsDiffusionWebsiteEntity | null>;
   delete(id: string): Promise<void>;
@@ -19,6 +21,7 @@ export interface BrsDiffusionWebsiteRepositoryInterface {
     latitude: number,
     longitude: number,
     radius: number,
+    housingType?: BrsHousingType,
   ): Promise<[BrsDiffusionWebsiteEntityWithDistance[], number]>;
   findNearestOfssByLocation(
     latitude: number,

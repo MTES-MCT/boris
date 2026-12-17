@@ -12,6 +12,11 @@ export const GET = async ({ url }) => {
   const longitude = searchParams.get('longitude');
   const radius = searchParams.get('radius');
 
+  const housingType = searchParams.get('housingType');
+  if (housingType) {
+    fetchUrl.searchParams.set('housingType', housingType);
+  }
+
   if (page) {
     fetchUrl.searchParams.set('page', page);
   }
