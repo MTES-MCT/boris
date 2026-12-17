@@ -603,3 +603,97 @@ describe('PrêtLissé', () => {
     expect(pretLisse.calculateInterestCost()).toBe(70021.26);
   });
 });
+
+describe('PTZ dans l’ancien en BRS', () => {
+  it.each([
+    ['Abis', 30000],
+    ['A', 30000],
+    ['B1', 27000],
+    ['B2', 22000],
+    ['C', 20000],
+  ] as const)(
+    'applique 20 % du plafond en zone %s pour une vente HLM',
+    (zone, montant) => {
+      const pret = new PretLisse(210000, zone, 5000, 4, 25, 1, 24000, {
+        prixVenteHlm: 200000,
+      });
+      expect(pret.montantPTZ).toBe(montant);
+      expect(pret.montantPretClassique).toBe(205000 - montant);
+      expect(
+        pret.phasesRemboursement.some(
+          (phase) => Number(phase.mensualitePTZ) > 0,
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it('exclut les frais et conserve le prix avant apport pour la vente HLM', () => {
+    const pret = new PretLisse(130000, 'B1', 30000, 4, 25, 2, 30000, {
+      prixVenteHlm: 120000,
+    });
+    expect(pret.montantPTZ).toBe(24000);
+  });
+
+  it('limite le PTZ au montant du prêt principal avec un apport élevé', () => {
+    const pret = new PretLisse(130000, 'B1', 110000, 4, 25, 2, 30000, {
+      prixVenteHlm: 120000,
+    });
+    expect(pret.montantPTZ).toBe(10000);
+    expect(pret.montantPretClassique).toBe(10000);
+  });
+
+  it.each([
+    [100000, 28501],
+    [270000, 0],
+  ])(
+    'vérifie le plafond de ressources avec le prix %i et le RFR %i',
+    (prixVenteHlm, rfr) => {
+      const pret = new PretLisse(prixVenteHlm, 'C', 0, 4, 25, 1, rfr, {
+        prixVenteHlm,
+      });
+      expect(pret.estElligible).toBe(false);
+      expect(pret.montantPretClassique).toBe(prixVenteHlm);
+    },
+  );
+
+  it('utilise le neuvième du prix pour le différé si le revenu est inférieur', () => {
+    const pret = new PretLisse(180000, 'C', 0, 4, 25, 1, 0, {
+      prixVenteHlm: 180000,
+    });
+    expect(pret.tranche?.numero).toBe(3);
+  });
+
+  it('ignore les revenus déjà saisis quand le PTZ n’est plus simulé', () => {
+    const pret = new PretLisse(
+      200000,
+      'A',
+      5000,
+      4,
+      25,
+      1,
+      24000,
+      'non-simule',
+    );
+    expect(pret.montantPTZ).toBeUndefined();
+    expect(pret.montantPretClassique).toBe(195000);
+    expect(pret.phasesRemboursement[0].mensualitePTZ).toBe('0.00');
+  });
+
+  it.each([
+    [7, 75001],
+    [8, 82501],
+  ])('applique le coefficient familial pour %i occupants', (nombre, revenu) => {
+    const pret = new PretLisse(200000, 'A', 0, 4, 25, nombre, revenu, {
+      prixVenteHlm: 200000,
+    });
+    expect(pret.tranche?.numero).toBe(2);
+  });
+
+  it('ne propose aucun prêt si l’apport couvre le coût total', () => {
+    const pret = new PretLisse(200000, 'A', 210000, 4, 25, 1, 20000, {
+      prixVenteHlm: 190000,
+    });
+    expect(pret.montantPTZ).toBeUndefined();
+    expect(pret.montantPretClassique).toBe(0);
+  });
+});

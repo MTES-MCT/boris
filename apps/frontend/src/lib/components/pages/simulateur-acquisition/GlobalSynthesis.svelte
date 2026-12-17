@@ -8,7 +8,7 @@
   import blocMarque from '$assets/images/bloc-marque.jpg';
   import acquisitionSimulatorManager from '$lib/managers/acquisition-simulator.svelte';
 
-  const { housingType } = $derived(acquisitionSimulatorManager);
+  const { pretLisse } = $derived(acquisitionSimulatorManager);
 </script>
 
 <div class="pdf-only">
@@ -81,7 +81,7 @@
 
 <div class="page-break-before">
   <p class="fr-h5">
-    {housingType === 'new'
+    {pretLisse?.estElligible
       ? 'Lissage des prêts'
       : 'Synthèse du prêt immobilier'}
   </p>

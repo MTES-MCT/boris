@@ -84,6 +84,7 @@ class AcquisitionSimulator {
   public loanDuration: number | undefined = $state();
   public inHousePeopleAmount: number | undefined = $state();
   public fiscalIncome: number | undefined = $state();
+  public isSocialHousingSale: boolean | undefined = $state();
   public ptzType: Logement | undefined = $state();
   public pretLisse: PretLisse | undefined = $state();
 
