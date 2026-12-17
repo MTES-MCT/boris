@@ -3,18 +3,50 @@
   background-image: none !important;
 }
 
+.housing-pin {
+  display: inline-grid;
+  place-items: center;
+  width: 1.65em;
+  height: 1.65em;
+  margin-top: 0.12em;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: #18753c;
+  color: white;
+  font:
+    bold 12px/1 Arial,
+    sans-serif;
+  box-shadow:
+    0 0 0 1.5px white,
+    -2px 2px 4px #0004;
+}
+
+.housing-pin::after {
+  content: 'N';
+  transform: rotate(45deg);
+}
+
+.housing-pin.old {
+  background: #0063cb;
+}
+
+.housing-pin.old::after {
+  content: 'A';
+}
+
 .map-icon {
-  color: var(--background-action-high-blue-france-hover);
+  text-align: center;
 }
 
-.map-icon.selected,
-.map-icon.hovered {
-  color: var(--background-action-high-blue-france);
+.map-icon .housing-pin {
+  font-size: 15px;
 }
 
-.map-icon.selected span::before,
-.map-icon.hovered span::before {
-  --icon-size: 2.5rem;
+.map-icon.selected .housing-pin,
+.map-icon.hovered .housing-pin {
+  font-size: 19px;
+  outline: 2px solid var(--background-action-high-blue-france);
+  outline-offset: 2px;
 }
 
 .marker-cluster span {

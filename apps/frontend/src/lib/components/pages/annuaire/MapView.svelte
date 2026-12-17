@@ -8,12 +8,12 @@
     BrsDiffusionWebsiteView,
     Pagination as PaginationType,
   } from '$lib/utils/api-types';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import annuaireManager from '$lib/managers/annuaire.svelte';
   import { debounce } from '$lib/utils/helpers';
   import Card from '$components/pages/annuaire/Card.svelte';
   import NoResult from './NoResult.svelte';
-  import { defaultCoords } from '$lib/utils/constants';
+
   import { getBrsCardContent } from '$lib/utils/brs-diffusion-website';
 
   type Props = {
@@ -35,7 +35,14 @@
 
   let map: Map;
   let markers = L.markerClusterGroup(markerClusterGroupOptions);
-  let brsDiffusionWebsitesInBounds = $state(brsDiffusionWebsites.items);
+  const filteredItems = $derived(
+    annuaireManager.housingType === 'all'
+      ? brsDiffusionWebsites.items
+      : brsDiffusionWebsites.items.filter(
+          (item) => item.housingType === annuaireManager.housingType,
+        ),
+  );
+  let brsDiffusionWebsitesInBounds = $state<BrsDiffusionWebsiteView[]>([]);
   let selectedMarker = $state<BrsDiffusionWebsiteView | null>(null);
   let hoveredMarker = $state<BrsDiffusionWebsiteView | null>(null);
 
@@ -62,6 +69,16 @@
     }
   });
 
+  $effect(() => {
+    const items = filteredItems;
+    untrack(() => {
+      if (!items.some((item) => item.id === selectedMarker?.id))
+        selectedMarker = null;
+      hoveredMarker = null;
+      handleMapBoundsChange();
+    });
+  });
+
   const createMap = () => {
     map = L.map(annuaireManager.mapElementRef as HTMLElement, {
       center: [annuaireManager.latitude, annuaireManager.longitude],
@@ -73,15 +90,6 @@
         '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
 
-    if (
-      annuaireManager.latitude !== defaultCoords.latitude &&
-      annuaireManager.longitude !== defaultCoords.longitude
-    ) {
-      handleMapBoundsChange();
-    } else {
-      addMarkersToMap();
-    }
-
     map.on('zoomlevelschange', debounce(handleMapBoundsChange, 50));
     map.on('moveend', handleMapBoundsChange);
   };
@@ -91,25 +99,29 @@
     markers = L.markerClusterGroup(markerClusterGroupOptions);
   };
 
-  const setIcon = (isSelected: boolean, isHovered: boolean) => {
+  const setIcon = (
+    type: BrsDiffusionWebsiteView['housingType'],
+    isSelected: boolean,
+    isHovered: boolean,
+  ) => {
     const className = `map-icon ${isSelected ? 'selected' : ''} ${isHovered ? 'hovered' : ''}`;
 
     return L.divIcon({
       className,
-      html: `<span class="fr-icon-map-pin-2-fill fr-icon--lg" aria-hidden="true"></span>`,
+      html: `<span class="housing-pin ${type}" aria-hidden="true"></span>`,
       iconSize: isSelected || isHovered ? [40, 40] : [32, 32],
       iconAnchor: isSelected || isHovered ? [20, 40] : [16, 32],
     });
   };
 
   const addMarkersToMap = () => {
-    brsDiffusionWebsites?.items.forEach((item) => {
+    filteredItems.forEach((item) => {
       const isSelected = item.id === selectedMarker?.id;
       const isHovered = item.id === hoveredMarker?.id;
 
       const markerLayer = L.marker([item.latitude, item.longitude], {
-        icon: setIcon(isSelected, isHovered),
-        title: `${getBrsCardContent(item).title} — ${item.city}`,
+        icon: setIcon(item.housingType, isSelected, isHovered),
+        title: `${item.housingType === 'new' ? 'Neuf' : 'Ancien'} — ${getBrsCardContent(item).title} — ${item.city}`,
       });
 
       markerLayer.on('keydown', (event: L.LeafletKeyboardEvent) => {
@@ -120,9 +132,7 @@
       });
 
       markerLayer.on('click', () => {
-        selectedMarker = brsDiffusionWebsites.items.find(
-          (brsDiffusionWebsite) => brsDiffusionWebsite.id === item.id,
-        ) as BrsDiffusionWebsiteView;
+        selectedMarker = item;
 
         scrollMapToBottom();
 
@@ -143,22 +153,9 @@
   const handleMapBoundsChange = () => {
     deleteMarkersFromMap();
 
-    if (annuaireManager.isMobile) {
-      addMarkersToMap();
-      return;
-    }
-
-    const northEastLat = map.getBounds().getNorthEast().lat;
-    const northEastLng = map.getBounds().getNorthEast().lng;
-    const southWestLat = map.getBounds().getSouthWest().lat;
-    const southWestLng = map.getBounds().getSouthWest().lng;
-
-    brsDiffusionWebsitesInBounds = brsDiffusionWebsites?.items.filter(
-      (item) =>
-        item.latitude <= northEastLat &&
-        item.latitude >= southWestLat &&
-        item.longitude <= northEastLng &&
-        item.longitude >= southWestLng,
+    const bounds = map.getBounds();
+    brsDiffusionWebsitesInBounds = filteredItems.filter((item) =>
+      bounds.contains([item.latitude, item.longitude]),
     );
 
     addMarkersToMap();
@@ -171,7 +168,7 @@
   const handleOnMouseEnter = (e: MouseEvent) => {
     const id = (e.currentTarget as HTMLElement).id;
 
-    hoveredMarker = brsDiffusionWebsites.items.find(
+    hoveredMarker = filteredItems.find(
       (item) => item.id === id,
     ) as BrsDiffusionWebsiteView;
 
@@ -189,7 +186,7 @@
   const handleCardClick = (e: MouseEvent) => {
     const id = (e.currentTarget as HTMLElement).id;
 
-    selectedMarker = brsDiffusionWebsites.items.find(
+    selectedMarker = filteredItems.find(
       (item) => item.id === id,
     ) as BrsDiffusionWebsiteView;
 

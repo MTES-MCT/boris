@@ -36,6 +36,7 @@ export class FindAllBrsDiffusionWebsitesUsecase {
           latitude,
           longitude,
           radius,
+          params.housingType,
         );
 
       showDistance = true;
@@ -44,6 +45,7 @@ export class FindAllBrsDiffusionWebsitesUsecase {
         await this.brsDiffusionWebsiteRepository.findAll(
           paginationProps,
           params.search,
+          params.housingType,
         );
     }
 

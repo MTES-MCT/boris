@@ -27,6 +27,7 @@ export class GetBrsDiffusionWebsitesApiController {
       latitude,
       longitude,
       radius,
+      housingType,
     }: GetAllBrsDiffusionWebsitesDTO,
   ) {
     return this.findAllBrsDiffusionWebsitesUsecase.execute({
@@ -35,6 +36,7 @@ export class GetBrsDiffusionWebsitesApiController {
       latitude,
       longitude,
       radius,
+      housingType,
     });
   }
 }

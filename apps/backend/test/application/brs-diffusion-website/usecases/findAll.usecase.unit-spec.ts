@@ -73,6 +73,7 @@ describe('FindAllBrsDiffusionWebsitesUsecase', () => {
     expect(mockedBrsDiffusionWebsiteRepository.findAll).toHaveBeenCalledWith(
       DEFAULT_PAGINATION,
       undefined,
+      undefined,
     );
     expect(
       mockedBrsDiffusionWebsiteRepository.findAllByLocation,
@@ -86,11 +87,13 @@ describe('FindAllBrsDiffusionWebsitesUsecase', () => {
       page: 2,
       pageSize: 10,
       search: 'Lyon',
+      housingType: 'old',
     });
 
     expect(mockedBrsDiffusionWebsiteRepository.findAll).toHaveBeenCalledWith(
       { page: 2, pageSize: 10 },
       'Lyon',
+      'old',
     );
     expect(result.totalCount).toBe(0);
   });
@@ -140,6 +143,7 @@ describe('FindAllBrsDiffusionWebsitesUsecase', () => {
       latitude: 48.292817,
       longitude: 4.075149,
       radius: 150,
+      housingType: 'new',
     });
 
     expect(result).toMatchObject(expectedResult);
@@ -148,7 +152,7 @@ describe('FindAllBrsDiffusionWebsitesUsecase', () => {
     ).toHaveBeenCalledTimes(1);
     expect(
       mockedBrsDiffusionWebsiteRepository.findAllByLocation,
-    ).toHaveBeenCalledWith(DEFAULT_PAGINATION, 48.292817, 4.075149, 150);
+    ).toHaveBeenCalledWith(DEFAULT_PAGINATION, 48.292817, 4.075149, 150, 'new');
     expect(mockedBrsDiffusionWebsiteRepository.findAll).not.toHaveBeenCalled();
   });
 });

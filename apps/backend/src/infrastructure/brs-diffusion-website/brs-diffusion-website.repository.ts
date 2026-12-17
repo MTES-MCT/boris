@@ -1,3 +1,4 @@
+import { BrsHousingType } from 'src/domain/brs-diffusion-website/brs-diffusion-website.interface';
 import {
   auditedSave,
   auditedUpdate,
@@ -61,6 +62,7 @@ export class BrsDiffusionWebsiteRepository
   public findAll(
     paginationProps: PaginationProps,
     search?: string,
+    housingType?: BrsHousingType,
   ): Promise<[BrsDiffusionWebsiteEntity[], number]> {
     const { pageSize, page } = paginationProps;
 
@@ -74,6 +76,12 @@ export class BrsDiffusionWebsiteRepository
       .skip((page - 1) * pageSize)
       .take(pageSize)
       .orderBy('brs_diffusion_website.createdAt', 'DESC');
+
+    if (housingType) {
+      query.andWhere('brs_diffusion_website.housingType = :housingType', {
+        housingType,
+      });
+    }
 
     const normalizedSearch = search?.trim();
     if (normalizedSearch) {
@@ -102,6 +110,7 @@ export class BrsDiffusionWebsiteRepository
     latitude: number,
     longitude: number,
     radius: number,
+    housingType?: BrsHousingType,
   ): Promise<[BrsDiffusionWebsiteEntityWithDistance[], number]> {
     const { pageSize, page } = paginationProps;
 
@@ -130,6 +139,12 @@ export class BrsDiffusionWebsiteRepository
       .skip((page - 1) * pageSize)
       .take(pageSize)
       .orderBy('distance', 'ASC');
+
+    if (housingType) {
+      query.andWhere('brs_diffusion_website.housingType = :housingType', {
+        housingType,
+      });
+    }
 
     const count = await query.getCount();
     const rawAndEntities = await query.getRawAndEntities();

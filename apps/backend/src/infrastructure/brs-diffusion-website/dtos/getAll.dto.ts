@@ -1,6 +1,7 @@
+import { BrsHousingType } from 'src/domain/brs-diffusion-website/brs-diffusion-website.interface';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
 import { DEFAULT_RADIUS } from 'src/application/brs-diffusion-website/usecases/findAll.usecase';
 import { PaginationDTO } from 'src/infrastructure/common/dtos/pagination.dto';
 
@@ -33,4 +34,9 @@ export class GetAllBrsDiffusionWebsitesDTO extends PaginationDTO {
   @Min(0)
   @Max(1000)
   public radius: number;
+
+  @ApiPropertyOptional({ enum: ['new', 'old'] })
+  @IsOptional()
+  @IsIn(['new', 'old'])
+  public housingType?: BrsHousingType;
 }
