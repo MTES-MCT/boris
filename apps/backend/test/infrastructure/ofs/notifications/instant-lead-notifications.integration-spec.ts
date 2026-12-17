@@ -295,9 +295,9 @@ describeDatabase('Complete lead notifications (PostgreSQL)', () => {
     expect(await deliveryCount()).toBe(0);
   });
 
-  it('suppresses historical Landbot simulations without putting them in the pending queue', async () => {
+  it('suppresses historical imports without putting them in the pending queue', async () => {
     await database.query(
-      'UPDATE eligibility_simulation SET "isFromLandbot" = true',
+      'UPDATE eligibility_simulation SET "isHistoricalImport" = true',
     );
     await prepareLead();
     await submitLead();

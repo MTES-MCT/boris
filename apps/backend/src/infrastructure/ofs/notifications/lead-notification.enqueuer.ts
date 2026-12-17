@@ -7,7 +7,7 @@ interface ContactReadiness {
   email: string | null;
   contribution: number | null;
   resources: number | null;
-  isFromLandbot: boolean;
+  isHistoricalImport: boolean;
   hasLocation: boolean;
 }
 
@@ -26,7 +26,7 @@ export class LeadNotificationEnqueuer {
       );
     }
     const contacts: ContactReadiness[] = await manager.query(
-      `SELECT s."hasRefusedConnection", s.email, s.contribution, s.resources, s."isFromLandbot",
+      `SELECT s."hasRefusedConnection", s.email, s.contribution, s.resources, s."isHistoricalImport",
          EXISTS (SELECT 1 FROM location l WHERE l."eligibilitySimulationId" = s.id
                  AND l."departementId" IS NOT NULL) AS "hasLocation"
        FROM eligibility_simulation s WHERE s.id = $1`,
@@ -49,7 +49,7 @@ export class LeadNotificationEnqueuer {
       return;
     }
     const status =
-      contact.isFromLandbot || options.suppressLeadNotifications
+      contact.isHistoricalImport || options.suppressLeadNotifications
         ? 'processed'
         : 'pending';
     const events: { id: string }[] = await manager.query(

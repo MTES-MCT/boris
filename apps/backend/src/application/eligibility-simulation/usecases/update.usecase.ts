@@ -1,6 +1,5 @@
 import { Inject, NotFoundException } from '@nestjs/common';
 import { EligibilitySimulationRepositoryInterface } from 'src/domain/eligibility-simulation/eligibility-simulation.repository.interface';
-import type { GoogleSheetsServiceInterface } from 'src/domain/google-sheets/google-sheets.service.interface';
 import { UpdateEligibilitySimulationParams } from './update.params';
 import { EligibilitySimulationView } from '../views/eligibility-simulation.view';
 import { LocationEntity } from 'src/infrastructure/location/location.entity';
@@ -17,8 +16,6 @@ export class UpdateEligibilitySimulationUsecase {
     private readonly deleteLocationUsecase: DeleteLocationUsecase,
     @Inject('MailerServiceInterface')
     private readonly mailerService: MailerService,
-    @Inject('GoogleSheetsServiceInterface')
-    private readonly googleSheets: GoogleSheetsServiceInterface,
   ) {}
 
   public async execute(
@@ -64,7 +61,6 @@ export class UpdateEligibilitySimulationUsecase {
 
     const hasEmailChanged =
       params.email && params.email !== eligibilitySimulation.email;
-    const shouldInsertInGoogleSheet = params.contribution && params.resources;
 
     eligibilitySimulation.householdSize =
       params.householdSize || eligibilitySimulation.householdSize;
@@ -174,36 +170,6 @@ export class UpdateEligibilitySimulationUsecase {
           ],
           'Votre projet en BRS : toutes les étapes clés',
           6,
-        );
-      } catch (e) {
-        console.log(e);
-      }
-    }
-
-    if (shouldInsertInGoogleSheet) {
-      try {
-        const cells = eligibilitySimulation.locations.map((location) => [
-          'N/A',
-          'N/A',
-          new Date().toISOString(),
-          `${eligibilitySimulation.firstName} ${eligibilitySimulation.lastName}`,
-          eligibilitySimulation.email,
-          eligibilitySimulation.phone,
-          location.departement.code,
-          eligibilitySimulation.contribution,
-          eligibilitySimulation.householdSize,
-          eligibilitySimulation.hasDisability,
-          eligibilitySimulation.taxableIncome,
-          location.city,
-          eligibilitySimulation.propertySituation,
-          eligibilitySimulation.housingType,
-          eligibilitySimulation.resources,
-        ]);
-
-        await this.googleSheets.appendRows(
-          process.env.GOOGLE_SHEETS_SPREADSHEET_ID as string,
-          { range: 'Sheet1', valueInputOption: 'RAW' },
-          cells,
         );
       } catch (e) {
         console.log(e);
