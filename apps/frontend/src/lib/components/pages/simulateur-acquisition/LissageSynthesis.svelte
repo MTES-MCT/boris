@@ -50,7 +50,11 @@
 
   <div class="not-printable">
     <Highlight
-      text="D'après les informations que vous nous avez fournies, vous n'êtes pas éligible au PTZ."
+      text={pretLisse?.montantTotalEmprunte === 0
+        ? 'Votre apport couvre le coût de l’opération. Aucun prêt n’est nécessaire.'
+        : pretLisse?.typeLogement === 'non-simule'
+          ? 'Le PTZ n’a pas été évalué pour ce projet. Vérifiez les conditions applicables à votre achat dans l’ancien.'
+          : 'Les ressources retenues pour votre projet dépassent le plafond du PTZ.'}
       accent="pink-tuile"
       icon="warning-fill"
       size="sm"
@@ -65,7 +69,7 @@
         <Badge
           status="success"
           normalCase>
-          Vous êtes éligible au prêt à taux zéro (PTZ)
+          PTZ estimé sous réserve de confirmation par votre banque
         </Badge>
       </div>
       <RowContainer>

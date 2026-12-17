@@ -26,6 +26,8 @@
     loanDuration,
     loanAmount,
     housingType,
+    housingPrice,
+    isSocialHousingSale,
     inHousePeopleAmount,
     fiscalIncome,
     ptzType,
@@ -41,6 +43,10 @@
 
   let errors: FormFieldError = $state({});
 
+  const simulatePTZ = $derived(
+    housingType === 'new' || isSocialHousingSale === true,
+  );
+
   const FormData = $derived(
     z.object({
       interestRate: z
@@ -54,17 +60,26 @@
         })
         .gte(10, 'La durée du prêt ne peut pas être inférieure à 10 ans.')
         .lte(25, 'La durée du prêt ne peut pas être supérieure à 25 ans.'),
-      ...(housingType === 'new' && {
+      ...(housingType === 'old' && {
+        isSocialHousingSale: z.boolean({
+          message:
+            'Veuillez préciser si le logement fait partie d’une vente HLM.',
+        }),
+      }),
+      ...(simulatePTZ && {
         inHousePeopleAmount: z
           .number({
             message: 'Veuillez remplir ce champs.',
           })
+          .int('Veuillez saisir un nombre entier.')
           .positive('Veuillez saisir un chiffre supérieur à 0.'),
         fiscalIncome: z
           .number({
             message: 'Veuillez remplir ce champs.',
           })
-          .positive('Veuillez saisir un chiffre supérieur à 0.'),
+          .nonnegative('Veuillez saisir un revenu positif ou nul.'),
+      }),
+      ...(housingType === 'new' && {
         ptzType: z.string({
           message: 'Veuillez selectionner le type du logement.',
         }),
@@ -78,15 +93,12 @@
     const payload = {
       interestRate,
       loanDuration,
-      ...(housingType === 'new' && {
-        inHousePeopleAmount,
-        fiscalIncome,
-        ptzType,
-      }),
+      ...(simulatePTZ && { inHousePeopleAmount, fiscalIncome }),
+      ...(housingType === 'new' && { ptzType }),
     };
 
     try {
-      FormData.parse(payload);
+      FormData.parse({ ...payload, isSocialHousingSale });
       errors = {};
 
       acquisitionSimulatorManager.pretLisse = new PretLisse(
@@ -95,9 +107,13 @@
         ownContribution || 0,
         interestRate as number,
         loanDuration as number,
-        inHousePeopleAmount as number,
-        fiscalIncome as number,
-        ptzType as Logement,
+        inHousePeopleAmount ?? 0,
+        fiscalIncome ?? 0,
+        housingType === 'new'
+          ? (ptzType as Logement)
+          : isSocialHousingSale
+            ? { prixVenteHlm: housingPrice as number }
+            : 'non-simule',
       );
 
       if (acquisitionSimulation) {
@@ -179,19 +195,45 @@
       </div>
     </fieldset>
 
-    {#if housingType !== 'new'}
-      <fieldset class="fr-fieldset">
-        <div class="fr-fieldset__element">
-          <p class="fr-h6"><u>Paramètres du prêt à taux zéro (PTZ)</u></p>
-        </div>
-        <div class="fr-fieldset__element">
-          <p>
-            Notre simulateur ne propose pas encore de simulation de prêt à taux
-            zéro pour les biens anciens.
-          </p>
-        </div>
-      </fieldset>
-    {:else}
+    <p class="fr-h6"><u>Paramètres du prêt à taux zéro (PTZ)</u></p>
+    {#if housingType === 'old'}
+      <RadioFieldset
+        legend="Achetez-vous ce logement en BRS dans le cadre d’une vente du parc social (vente HLM) ? *"
+        hint="En cas de doute, demandez confirmation à l’organisme vendeur."
+        error={errors.isSocialHousingSale}>
+        <Radio
+          label="Oui"
+          checked={isSocialHousingSale === true}
+          oninput={() =>
+            (acquisitionSimulatorManager.isSocialHousingSale = true)} />
+        <Radio
+          label="Non ou je ne sais pas"
+          checked={isSocialHousingSale === false}
+          oninput={() =>
+            (acquisitionSimulatorManager.isSocialHousingSale = false)} />
+      </RadioFieldset>
+      {#if isSocialHousingSale}
+        <p>
+          Avec ou sans travaux, le PTZ peut couvrir jusqu’à 20 % du prix de
+          vente plafonné, hors frais. Vérifiez avec votre banque les conditions
+          de primo-accession et de résidence principale.
+        </p>
+      {:else if isSocialHousingSale === false}
+        <p>
+          La simulation se poursuivra sans PTZ. Certains achats dans l’ancien
+          avec travaux en zone B2 ou C peuvent aussi y donner droit.
+          <a
+            class="fr-link"
+            href="https://www.service-public.gouv.fr/particuliers/vosdroits/F10871"
+            target="_blank"
+            rel="noopener noreferrer">
+            Consulter les conditions sur Service Public
+          </a>
+        </p>
+      {/if}
+    {/if}
+
+    {#if simulatePTZ}
       <fieldset class="fr-fieldset">
         <div class="fr-fieldset__element fr-mb-4w">
           <Input
@@ -221,13 +263,14 @@
             placeholder="Exemple: 25 000€"
             error={errors.fiscalIncome}
             onChange={(e) => {
-              acquisitionSimulatorManager.fiscalIncome = Number(
-                (e.target as HTMLInputElement).value,
-              );
+              const input = e.target as HTMLInputElement;
+              acquisitionSimulatorManager.fiscalIncome =
+                input.value === '' ? undefined : input.valueAsNumber;
             }} />
         </div>
       </fieldset>
-
+    {/if}
+    {#if housingType === 'new'}
       <RadioFieldset
         legend="Type du logement *"
         legendTooltip={`

@@ -1,5 +1,6 @@
 export type Zone = 'A' | 'Abis' | 'B1' | 'B2' | 'C';
 export type Logement = 'collectif' | 'individuel';
+type OperationPTZ = Logement | { prixVenteHlm: number } | 'non-simule';
 type PlafondsLocalise = { zone: Zone; montants: number[] };
 type Tranche = {
   numero: number;
@@ -92,7 +93,7 @@ export const tranches: Tranche[] = [
   },
 ];
 
-const quotientsFamilial: number[] = [1, 1.5, 1.8, 2.1, 2.4, 2.7, 3.8, 4];
+const quotientsFamilial: number[] = [1, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3];
 
 const plafondsPTZ: PlafondsLocalise[] = [
   {
@@ -126,7 +127,7 @@ export class PretLisse {
   public dureeEmprunt: number;
   public nbPersonnes: number;
   public revenuFiscalReference: number;
-  public typeLogement: Logement;
+  public typeLogement: OperationPTZ;
   public tranche?: Tranche;
   public montantPTZ?: number;
   public montantPretClassique: number;
@@ -141,12 +142,12 @@ export class PretLisse {
     dureeEmprunt: number,
     nbPersonnes: number,
     revenuFiscalReference: number,
-    typeLogement: Logement,
+    typeLogement: OperationPTZ,
   ) {
     this.montantTotalOperation = montantTotalOperation;
     this.zone = zone;
     this.apport = apport;
-    this.montantTotalEmprunte = montantTotalOperation - apport;
+    this.montantTotalEmprunte = Math.max(0, montantTotalOperation - apport);
     this.tauxEmprunt = tauxEmprunt;
     this.dureeEmprunt = dureeEmprunt;
     this.nbPersonnes = nbPersonnes;
@@ -176,7 +177,16 @@ export class PretLisse {
     }
   }
 
+  private get ressourcesPTZ(): number {
+    return typeof this.typeLogement === 'object'
+      ? Math.max(this.revenuFiscalReference, this.typeLogement.prixVenteHlm / 9)
+      : this.revenuFiscalReference;
+  }
+
   public definirEstElligible(): boolean {
+    if (this.typeLogement === 'non-simule' || this.montantTotalEmprunte <= 0)
+      return false;
+
     const plafondsRevenusLocalises = plafondsRevenus.find(
       (item) => item.zone === this.zone,
     ) as PlafondsLocalise;
@@ -185,7 +195,7 @@ export class PretLisse {
       Math.min(this.nbPersonnes, plafondsRevenusLocalises.montants.length) - 1;
     const plafond = plafondsRevenusLocalises?.montants[index];
 
-    return this.revenuFiscalReference <= plafond;
+    return this.ressourcesPTZ <= plafond;
   }
 
   // Source: https://www.anil.org/pret-taux-zero/
@@ -199,16 +209,9 @@ export class PretLisse {
       quotientsFamilial[
         Math.min(this.nbPersonnes, quotientsFamilial.length) - 1
       ];
-    const critere = this.revenuFiscalReference / quotientFamilial;
-
-    const index = plafondsTranchesLocalises.montants.findIndex((montant, i) => {
-      if (i === 0 && critere <= montant) {
-        return true;
-      } else {
-        const borneInferieure = plafondsTranchesLocalises.montants[i - 1];
-        return borneInferieure < critere && critere <= montant;
-      }
-    });
+    const index = plafondsTranchesLocalises.montants.findIndex(
+      (montant) => this.ressourcesPTZ <= Math.round(montant * quotientFamilial),
+    );
 
     this.tranche = tranches.find(
       (tranche) => tranche.numero === index + 1,
@@ -231,6 +234,16 @@ export class PretLisse {
   public calculerMontantPTZ(): number {
     const tranche = this.trouverTranche();
     const plafondPTZ = this.trouverPlafondPTZ();
+    // Vente du parc social : 20 % du coût plafonné, au plus le prêt principal.
+    // https://www.service-public.gouv.fr/particuliers/vosdroits/F10871
+    if (typeof this.typeLogement === 'object') {
+      this.montantPTZ = Math.min(
+        Math.min(plafondPTZ, this.typeLogement.prixVenteHlm) / 5,
+        this.montantTotalEmprunte / 2,
+      );
+      return this.montantPTZ;
+    }
+
     const quotite =
       this.typeLogement === 'collectif'
         ? tranche.tauxCollectif
