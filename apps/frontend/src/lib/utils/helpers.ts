@@ -6,11 +6,9 @@ import type { FormFieldError } from './definitions';
 import { browser } from '$app/environment';
 
 export const blockSearchEngineIndexing = (page: Page): boolean => {
-  const hiddenPaths = ['/questionnaire', '/simulateur-acquisition'];
-
   return (
     (PUBLIC_NODE_ENV !== 'production' && PUBLIC_NODE_ENV !== 'ci') ||
-    hiddenPaths.includes(page.route.id as string)
+    page.route.id === '/questionnaire'
   );
 };
 
