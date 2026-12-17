@@ -627,35 +627,10 @@ export class EligibilitySimulationRepository
     pagination: PaginationProps,
     filters: PortalEligibilitySimulationContactFilters,
   ): Promise<[PortalEligibilitySimulationContactResult[], number]> {
-    const pageQuery = this.createPortalContactsQuery(filters, false);
-
-    if (!pageQuery) {
+    const query = this.createOfsSimulationLinesQuery(filters, pagination);
+    if (!query) {
       return [[], 0];
     }
-
-    const submittedAt =
-      'COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")';
-    // Page simulations, then retrieve every authorized location for those contacts.
-    // A location search selects contacts without hiding their other scoped locations.
-    pageQuery
-      .select('eligibility_simulation.id')
-      .groupBy('eligibility_simulation.id')
-      .orderBy(submittedAt, 'DESC')
-      .addOrderBy('eligibility_simulation.id', 'DESC')
-      .offset((pagination.page - 1) * pagination.pageSize)
-      .limit(pagination.pageSize);
-
-    const query = this.createPortalContactsQuery({
-      ...filters,
-      location: undefined,
-    })!;
-    query
-      .andWhere(`eligibility_simulation.id IN (${pageQuery.getQuery()})`)
-      .setParameters(pageQuery.getParameters())
-      .orderBy(submittedAt, 'DESC')
-      .addOrderBy('eligibility_simulation.id', 'DESC')
-      .addOrderBy('location.city', 'ASC')
-      .addOrderBy('location.id', 'ASC');
 
     const items =
       await query.getRawMany<PortalEligibilitySimulationContactResult>();
@@ -670,19 +645,51 @@ export class EligibilitySimulationRepository
   public async findAllPortalContactsByOfsScope(
     filters: PortalEligibilitySimulationContactFilters,
   ): Promise<PortalEligibilitySimulationContactResult[]> {
-    const query = this.createPortalContactsQuery(filters);
+    const query = this.createOfsSimulationLinesQuery(filters);
+    return query
+      ? query.getRawMany<PortalEligibilitySimulationContactResult>()
+      : [];
+  }
 
+  private createOfsSimulationLinesQuery(
+    filters: PortalEligibilitySimulationContactFilters,
+    pagination?: PaginationProps,
+  ) {
+    // Match simulations first, then show all their locations within the OFS scope.
+    const query = this.createPortalContactsQuery({
+      ...filters,
+      location: undefined,
+    });
     if (!query) {
-      return [];
+      return null;
     }
 
-    query.orderBy(
-      'COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")',
-      'DESC',
-    );
-    query.addOrderBy('location.id', 'DESC');
+    const submittedAt =
+      'COALESCE(eligibility_simulation."originalSubmissionDate", eligibility_simulation."createdAt")';
+    if (pagination || filters.location?.trim()) {
+      const matches = this.createPortalContactsQuery(filters, false)!.select(
+        'eligibility_simulation.id',
+      );
 
-    return query.getRawMany<PortalEligibilitySimulationContactResult>();
+      if (pagination) {
+        matches
+          .groupBy('eligibility_simulation.id')
+          .orderBy(submittedAt, 'DESC')
+          .addOrderBy('eligibility_simulation.id', 'DESC')
+          .offset((pagination.page - 1) * pagination.pageSize)
+          .limit(pagination.pageSize);
+      }
+
+      query
+        .andWhere(`eligibility_simulation.id IN (${matches.getQuery()})`)
+        .setParameters(matches.getParameters());
+    }
+
+    return query
+      .orderBy(submittedAt, 'DESC')
+      .addOrderBy('eligibility_simulation.id', 'DESC')
+      .addOrderBy('location.city', 'ASC')
+      .addOrderBy('location.id', 'ASC');
   }
 
   public async countPortalContactsByOfsScope(
