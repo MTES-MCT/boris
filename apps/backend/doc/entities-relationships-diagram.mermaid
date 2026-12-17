@@ -18,8 +18,6 @@ erDiagram
     LOCATION }|--|| DEPARTEMENT : "se situe"
     ELIGIBILITY_SIMULATION ||--|{ LOCATION : "contient"
     LOCATION }|--|| ELIGIBILITY_SIMULATION : "appartient à"
-    DEPARTEMENT ||--o{ LANDBOT_CUSTOMER : "contient"
-    LANDBOT_CUSTOMER }o--|| DEPARTEMENT : "se situe"
     
 
 
@@ -136,8 +134,8 @@ erDiagram
       boolean hadBrsKnowledge
       string employmentStatus
       string positionType
-      boolean isFromLandbot
-      timestamptz landbotDate
+      boolean isHistoricalImport
+      timestamptz originalSubmissionDate
       timestamp createdAt
       timestamp updatedAt
     }
@@ -156,23 +154,6 @@ erDiagram
       string ptzType
       float brsFees
       int monthlyExpenses
-      timestamp createdAt
-      timestamp updatedAt
-    }
-
-    LANDBOT_CUSTOMER {
-      string id PK
-      timestamptz date
-      string desiredCity
-      string departementId FK
-      string eligibility
-      string brsKnowledge
-      string realEstateSituation
-      string disability
-      string declarationType
-      string connectionWish
-      int resources
-      boolean hasProvidedEmail
       timestamp createdAt
       timestamp updatedAt
     }

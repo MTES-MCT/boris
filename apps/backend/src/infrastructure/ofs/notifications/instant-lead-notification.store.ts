@@ -56,7 +56,7 @@ export class InstantLeadNotificationStore {
       const contacts: { id: string }[] = await manager.query(
         `SELECT s.id FROM eligibility_simulation s WHERE s.id = $1
          AND s."hasRefusedConnection" = false AND NULLIF(TRIM(s.email), '') IS NOT NULL
-         AND s.contribution IS NOT NULL AND s.resources IS NOT NULL AND s."isFromLandbot" = false
+         AND s.contribution IS NOT NULL AND s.resources IS NOT NULL AND s."isHistoricalImport" = false
          AND EXISTS (SELECT 1 FROM location l WHERE l."eligibilitySimulationId" = s.id
                      AND l."departementId" IS NOT NULL)`,
         [event.simulationId],

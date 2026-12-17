@@ -71,8 +71,8 @@ LEFT JOIN location l ON l."eligibilitySimulationId" = es.id
 LEFT JOIN departement d ON d.id = l."departementId"`;
 
 const baseFilters = `
-[[AND DATE(COALESCE(es."landbotDate", es."createdAt")) >= {{start_date}}]]
-[[AND DATE(COALESCE(es."landbotDate", es."createdAt")) <= {{end_date}}]]
+[[AND DATE(COALESCE(es."originalSubmissionDate", es."createdAt")) >= {{start_date}}]]
+[[AND DATE(COALESCE(es."originalSubmissionDate", es."createdAt")) <= {{end_date}}]]
 [[AND d.code = {{departement_code}}]]
 [[AND l."postalCode" = {{postal_code}}]]
 [[AND (
@@ -153,7 +153,7 @@ ${baseFilters};`,
     size_y: 6,
     query: `
 SELECT
-  DATE_TRUNC('month', COALESCE(es."landbotDate", es."createdAt"))::date AS month,
+  DATE_TRUNC('month', COALESCE(es."originalSubmissionDate", es."createdAt"))::date AS month,
   COUNT(DISTINCT es.id) AS simulations
 ${baseJoins}
 WHERE TRUE

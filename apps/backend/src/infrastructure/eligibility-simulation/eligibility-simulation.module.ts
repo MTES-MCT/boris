@@ -9,7 +9,6 @@ import { UpdateEligibilitySimulationApiController } from './controllers/api/upda
 import { UpdateEligibilitySimulationUsecase } from 'src/application/eligibility-simulation/usecases/update.usecase';
 import { LocationModule } from '../location/location.module';
 import { MailerModule } from '../mailer/mailer.module';
-import { GoogleSheetsModule } from '../google-sheets/google-sheets.module';
 import { GetEligibilitySimulationsGroupedByEligibilityApiController } from './controllers/api/get-eligibility-simulations-grouped-by-eligibility.controller';
 import { GroupByEligibilityStatsUsecase } from 'src/application/eligibility-simulation/usecases/group-by-eligibility-stats.usecase';
 import { GetEligibilitySimulationsConversionFunnelApiController } from './controllers/api/get-eligibility-simulations-conversion-funnel.controller';
@@ -38,7 +37,6 @@ import { RateLimitModule } from '../auth/rate-limit.module';
     TypeOrmModule.forFeature([EligibilitySimulationEntity]),
     forwardRef(() => LocationModule),
     MailerModule,
-    GoogleSheetsModule,
   ],
   controllers: [
     CreateEligibilitySimulationApiController,
