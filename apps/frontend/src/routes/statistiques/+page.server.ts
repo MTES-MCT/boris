@@ -7,6 +7,8 @@ import type { EligibilityStatsItem } from '$lib/types/statistics';
 import type { components } from '$lib/utils/generated-api-types';
 import type { PageServerLoad } from './$types';
 
+export const prerender = false;
+
 type PageData = {
   simulationsMonthlySummary: {
     data: {
@@ -65,8 +67,9 @@ export const load: PageServerLoad = async ({ fetch }): Promise<PageData> => {
     'api/eligibility-simulations/simulations/monthly-summary',
     { cache: 'no-store' },
   );
-  const simulationsMonthlySummary =
-    await simulationsMonthlySummaryResponse.json();
+  const simulationsMonthlySummary = simulationsMonthlySummaryResponse.ok
+    ? await simulationsMonthlySummaryResponse.json()
+    : { data: [] };
 
   const brsKnowledgeResponse = await fetch(
     'api/eligibility-simulations/brs-knowledge',

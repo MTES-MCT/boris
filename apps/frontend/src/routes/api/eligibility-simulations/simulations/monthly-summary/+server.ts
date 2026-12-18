@@ -17,7 +17,16 @@ export const GET = async () => {
       },
     );
 
-    eligibilitySimulationsMonthlySummary = await response.json();
+    const summary = response.ok
+      ? await response.json().catch(() => null)
+      : null;
+
+    if (!Array.isArray(summary?.data)) {
+      console.warn('Invalid monthly summary response', response.status);
+      return json({ message: 'Monthly summary unavailable' }, { status: 502 });
+    }
+
+    eligibilitySimulationsMonthlySummary = summary;
 
     cache.set(
       namespaces.eligibilitySimulationsMonthlySummary,
