@@ -77,34 +77,38 @@
 
 <StatisticBox>
   <h2 class="fr-h3">Nombre de simulations d'éligibilité au BRS par mois</h2>
-  <p>
-    Depuis le lancement du simulateur en {formattedStartDate}, nous avons
-    enregistré
-    <b>{formatNumber(count)}</b>
-    simulations d'éligibilité au BRS.
-  </p>
-  <AccessibleChart
-    title="Nombre de simulations d’éligibilité au BRS par mois"
-    headings={['Période', 'Nombre de simulations']}
-    rows={chartYears.flatMap((year) =>
-      formattedData[year].map((item) => [
-        new Intl.DateTimeFormat('fr-FR', {
-          month: 'long',
-          year: 'numeric',
-        }).format(new Date(Number(year), Number(item.month) - 1, 1)),
-        formatNumber(Number(item.count)),
-      ]),
-    )}>
-    <ChartProvider>
-      <LineChart
-        x={[chartLabels]}
-        y={chartYears.map((year) => {
-          return formattedData[year].map((item) => Number(item.count));
-        })}
-        name={chartYears}
-        selectedPalette="categorical"
-        unitTooltip="Nombre de simulations">
-      </LineChart>
-    </ChartProvider>
-  </AccessibleChart>
+  {#if chartYears.length}
+    <p>
+      Depuis le lancement du simulateur en {formattedStartDate}, nous avons
+      enregistré
+      <b>{formatNumber(count)}</b>
+      simulations d'éligibilité au BRS.
+    </p>
+    <AccessibleChart
+      title="Nombre de simulations d’éligibilité au BRS par mois"
+      headings={['Période', 'Nombre de simulations']}
+      rows={chartYears.flatMap((year) =>
+        formattedData[year].map((item) => [
+          new Intl.DateTimeFormat('fr-FR', {
+            month: 'long',
+            year: 'numeric',
+          }).format(new Date(Number(year), Number(item.month) - 1, 1)),
+          formatNumber(Number(item.count)),
+        ]),
+      )}>
+      <ChartProvider>
+        <LineChart
+          x={[chartLabels]}
+          y={chartYears.map((year) => {
+            return formattedData[year].map((item) => Number(item.count));
+          })}
+          name={chartYears}
+          selectedPalette="categorical"
+          unitTooltip="Nombre de simulations">
+        </LineChart>
+      </ChartProvider>
+    </AccessibleChart>
+  {:else}
+    <p>Les statistiques mensuelles sont indisponibles pour le moment.</p>
+  {/if}
 </StatisticBox>
